@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Entity;
+
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Post;
+use App\Dto\RegistrationInput;
+use App\Enum\RegistrationStatus;
+use App\Repository\RegistrationRepository;
+use App\State\RegistrationProcessor;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
+
+/**
+ * Inscription d'un utilisateur à un événement.
+ * La contrainte d'unicité (user, event) garantit « pas de doublon » au niveau de la BASE,
+ * même si deux requêtes identiques arrivent en même temps.
+ */
+#[ORM\Entity(repositoryClass: RegistrationRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_registration_user_event', columns: ['user_id', 'event_id'])]
+#[ApiResource(
+    operations: [
+        // Filtrée sur l'utilisateur connecté par App\Doctrine\CurrentUserRegistrationExtension
+        new GetCollection(security: "is_granted('ROLE_USER')"),
+        new Get(security: "is_granted('ROLE_USER') and object.getUser() == user"),
+        new Post(security: "is_granted('ROLE_USER')", input: RegistrationInput::class, processor: RegistrationProcessor::class),
+        // Annuler = supprimer : la place est libérée
+        new Delete(security: "is_granted('ROLE_USER') and object.getUser() == user"),
+    ],
+    normalizationContext: ['groups' => ['registration:read']],
+    order: ['createdAt' => 'DESC'],
+)]
+class Registration
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    #[Groups(['registration:read'])]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private User $user;
+
+    #[ORM\ManyToOne(inversedBy: 'registrations')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[Groups(['registration:read'])]
+    private Event $event;
+
+    #[ORM\Column(length: 20, enumType: RegistrationStatus::class)]
+    #[Groups(['registration:read'])]
+    private RegistrationStatus $status;
+
+    #[ORM\Column]
+    #[Groups(['registration:read'])]
+    private \DateTimeImmutable $createdAt;
+
+    public function __construct(User $user, Event $event, RegistrationStatus $status = RegistrationStatus::Confirmed)
+    {
+        $this->user = $user;
+        $this->event = $event;
+        $this->status = $status;
+        $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getUser(): User
+    {
+        return $this->user;
+    }
+
+    public function getEvent(): Event
+    {
+        return $this->event;
+    }
+
+    public function getStatus(): RegistrationStatus
+    {
+        return $this->status;
+    }
+
+    public function setStatus(RegistrationStatus $status): static
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+}

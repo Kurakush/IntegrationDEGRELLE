@@ -10,12 +10,27 @@ export interface EventItem {
   startsAt: string;
   location: string;
   capacity: number;
+  remainingPlaces: number;
+}
+
+/** Inscription de l'utilisateur connecté (voir api/src/Entity/Registration.php). */
+export interface Registration {
+  id: number;
+  /** IRI de l'événement, ex. "/api/events/3" */
+  event: string;
+  status: 'confirmed' | 'pending_payment';
+  createdAt: string;
 }
 
 /** Collection au format JSON-LD / Hydra renvoyée par API Platform. */
 interface HydraCollection<T> {
   member: T[];
   totalItems: number;
+}
+
+/** IRI d'un événement, telle que l'API l'attend et la renvoie. */
+export function eventIri(eventId: number): string {
+  return `/api/events/${eventId}`;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -26,5 +41,20 @@ export class EventService {
     return this.http
       .get<HydraCollection<EventItem>>('/api/events')
       .pipe(map((collection) => collection.member));
+  }
+
+  /** Les inscriptions de l'utilisateur connecté uniquement (filtrées par l'API). */
+  myRegistrations(): Observable<Registration[]> {
+    return this.http
+      .get<HydraCollection<Registration>>('/api/registrations')
+      .pipe(map((collection) => collection.member));
+  }
+
+  register(eventId: number): Observable<Registration> {
+    return this.http.post<Registration>('/api/registrations', { event: eventIri(eventId) });
+  }
+
+  cancel(registrationId: number): Observable<void> {
+    return this.http.delete<void>(`/api/registrations/${registrationId}`);
   }
 }

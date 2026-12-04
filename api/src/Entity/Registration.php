@@ -5,6 +5,14 @@ namespace App\Entity;
 use App\Enum\RegistrationStatus;
 use App\Repository\RegistrationRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
+use App\State\RegistrationProcessor;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Post;
+use App\Dto\RegistrationInput;
 
 /**
  * Inscription d'un utilisateur à un événement.
@@ -13,11 +21,24 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: RegistrationRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_registration_user_event', columns: ['user_id', 'event_id'])]
+#[ApiResource(
+    operations: [
+        // Filtrée sur l'utilisateur connecté par App\Doctrine\CurrentUserRegistrationExtension
+        new GetCollection(security: "is_granted('ROLE_USER')"),
+        new Get(security: "is_granted('ROLE_USER') and object.getUser() == user"),
+        new Post(security: "is_granted('ROLE_USER')", input: RegistrationInput::class, processor: RegistrationProcessor::class),
+        // Annuler = supprimer : la place est libérée
+        new Delete(security: "is_granted('ROLE_USER') and object.getUser() == user"),
+    ],
+    normalizationContext: ['groups' => ['registration:read']],
+    order: ['createdAt' => 'DESC'],
+)]
 class Registration
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['registration:read'])]
     private ?int $id = null;
 
     #[ORM\ManyToOne]
@@ -26,12 +47,15 @@ class Registration
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[Groups(['registration:read'])]
     private Event $event;
 
     #[ORM\Column(length: 20, enumType: RegistrationStatus::class)]
+    #[Groups(['registration:read'])]
     private RegistrationStatus $status;
 
     #[ORM\Column]
+    #[Groups(['registration:read'])]
     private \DateTimeImmutable $createdAt;
 
     public function __construct(User $user, Event $event, RegistrationStatus $status = RegistrationStatus::Confirmed)

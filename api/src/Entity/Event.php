@@ -59,6 +59,15 @@ class Event
     private int $capacity = 50;
 
     /**
+     * Prix en CENTIMES (800 = 8,00 €), 0 = gratuit.
+     * Un entier et pas un float : 0.1 + 0.2 != 0.3 en virgule flottante, inacceptable pour de l'argent.
+     * Le DEFAULT 0 en base permet d'ajouter la colonne alors que des événements existent déjà.
+     */
+    #[ORM\Column(options: ['default' => 0])]
+    #[Assert\PositiveOrZero]
+    private int $price = 0;
+
+    /**
      * Inscriptions de l'événement. Pas de getter : la liste n'est pas exposée dans l'API.
      * EXTRA_LAZY : $this->registrations->count() fait un SELECT COUNT(*) sans charger les inscriptions.
      *
@@ -133,6 +142,18 @@ class Event
     public function setCapacity(int $capacity): static
     {
         $this->capacity = $capacity;
+
+        return $this;
+    }
+
+    public function getPrice(): int
+    {
+        return $this->price;
+    }
+
+    public function setPrice(int $price): static
+    {
+        $this->price = $price;
 
         return $this;
     }

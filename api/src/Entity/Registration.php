@@ -58,6 +58,13 @@ class Registration
     #[Groups(['registration:read'])]
     private \DateTimeImmutable $createdAt;
 
+    /**
+     * Ticket 2 : id de la session Stripe Checkout (cs_test_...), pour retrouver l'inscription
+     * quand le webhook arrive. Unique : une session = une inscription. Non exposé dans l'API.
+     */
+    #[ORM\Column(length: 255, unique: true, nullable: true)]
+    private ?string $stripeSessionId = null;
+
     public function __construct(User $user, Event $event, RegistrationStatus $status = RegistrationStatus::Confirmed)
     {
         $this->user = $user;
@@ -96,5 +103,17 @@ class Registration
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getStripeSessionId(): ?string
+    {
+        return $this->stripeSessionId;
+    }
+
+    public function setStripeSessionId(?string $stripeSessionId): static
+    {
+        $this->stripeSessionId = $stripeSessionId;
+
+        return $this;
     }
 }

@@ -43,6 +43,7 @@ final class RaceCommand
             : $this->em->getRepository(Event::class)->findOneBy(['title' => 'Atelier réparation vélo']);
         if (!$target instanceof Event) {
             $io->error('Événement introuvable.');
+
             return Command::FAILURE;
         }
 
@@ -71,6 +72,7 @@ final class RaceCommand
             [$status, $body] = $this->post($url.'/api/login', ['email' => $email, 'password' => self::PASSWORD]);
             if (200 !== $status) {
                 $io->error("Connexion impossible pour $email (HTTP $status). L'API tourne-t-elle sur $url ?");
+
                 return Command::FAILURE;
             }
             $tokens[] = json_decode($body, true)['token'];
@@ -106,9 +108,11 @@ final class RaceCommand
         $io->text(\sprintf('Inscrits en base : %d / %d places', $count, $target->getCapacity()));
         if ($count > $target->getCapacity()) {
             $io->error('SURRÉSERVATION : la jauge a été dépassée !');
+
             return Command::FAILURE;
         }
         $io->success('La jauge est respectée.');
+
         return Command::SUCCESS;
     }
 
@@ -117,6 +121,7 @@ final class RaceCommand
     {
         $handle = $this->request($url, $json);
         $body = (string) curl_exec($handle);
+
         return [curl_getinfo($handle, \CURLINFO_RESPONSE_CODE), $body];
     }
 
@@ -134,6 +139,7 @@ final class RaceCommand
             \CURLOPT_RETURNTRANSFER => true,
             \CURLOPT_TIMEOUT => 30,
         ]);
+
         return $handle;
     }
 }

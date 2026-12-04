@@ -59,6 +59,7 @@ final class RegistrationProcessor implements ProcessorInterface
                 }
                 $registration = new Registration($user, $event);
                 $this->em->persist($registration);
+
                 return $registration; // flush + COMMIT faits par wrapInTransaction()
             });
         } catch (UniqueConstraintViolationException) {

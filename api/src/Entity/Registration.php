@@ -2,17 +2,17 @@
 
 namespace App\Entity;
 
-use App\Enum\RegistrationStatus;
-use App\Repository\RegistrationRepository;
-use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Attribute\Groups;
-use App\State\RegistrationProcessor;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use App\Dto\RegistrationInput;
+use App\Enum\RegistrationStatus;
+use App\Repository\RegistrationRepository;
+use App\State\RegistrationProcessor;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 /**
  * Inscription d'un utilisateur à un événement.

@@ -65,6 +65,13 @@ class Registration
     #[ORM\Column(length: 255, unique: true, nullable: true)]
     private ?string $stripeSessionId = null;
 
+    /**
+     * Ticket 2 : URL de la page de paiement Stripe, renvoyée UNE fois dans la réponse au POST.
+     * Pas de #[ORM\Column] : elle n'est pas enregistrée en base.
+     */
+    #[Groups(['registration:read'])]
+    private ?string $checkoutUrl = null;
+
     public function __construct(User $user, Event $event, RegistrationStatus $status = RegistrationStatus::Confirmed)
     {
         $this->user = $user;
@@ -113,6 +120,18 @@ class Registration
     public function setStripeSessionId(?string $stripeSessionId): static
     {
         $this->stripeSessionId = $stripeSessionId;
+
+        return $this;
+    }
+
+    public function getCheckoutUrl(): ?string
+    {
+        return $this->checkoutUrl;
+    }
+
+    public function setCheckoutUrl(?string $checkoutUrl): static
+    {
+        $this->checkoutUrl = $checkoutUrl;
 
         return $this;
     }

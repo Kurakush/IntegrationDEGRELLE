@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Payment;
+
+use App\Entity\Registration;
+use Stripe\Exception\ApiErrorException;
+use Stripe\StripeClient;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Implémentation Stripe Checkout : Stripe héberge la page de paiement (aucune donnée de carte chez nous).
+ * Clé secrète : STRIPE_SECRET_KEY dans api/.env.local (jamais commitée).
+ */
+final class StripePaymentGateway implements PaymentGateway
+{
+    /** Durée de réservation d'une place payante. Stripe impose au moins 30 minutes. */
+    private const SESSION_LIFETIME = 31 * 60;
+
+    public function __construct(
+        #[Autowire(env: 'STRIPE_SECRET_KEY')] private readonly string $secretKey,
+        #[Autowire(env: 'FRONT_URL')] private readonly string $frontUrl,
+    ) {
+    }
+
+    public function createCheckout(Registration $registration): CheckoutSession
+    {
+        if ('' === $this->secretKey) {
+            throw new PaymentUnavailableException('STRIPE_SECRET_KEY n\'est pas configurée (api/.env.local).');
+        }
+        $event = $registration->getEvent();
+        $stripe = new StripeClient($this->secretKey);
+        try {
+            $session = $stripe->checkout->sessions->create([
+                'mode' => 'payment',
+                'line_items' => [[
+                    'quantity' => 1,
+                    'price_data' => [
+                        'currency' => 'eur',
+                        'unit_amount' => $event->getPrice(), // en centimes
+                        'product_data' => ['name' => $event->getTitle()],
+                    ],
+                ]],
+                'customer_email' => $registration->getUser()->getEmail(),
+                // Pour retrouver l'inscription quand le webhook arrivera
+                'client_reference_id' => (string) $registration->getId(),
+                'metadata' => ['registration_id' => (string) $registration->getId()],
+                'expires_at' => time() + self::SESSION_LIFETIME,
+                // Retour vers le front : la page affichera « paiement en cours de confirmation »
+                'success_url' => $this->frontUrl.'/payment/return?status=success',
+                'cancel_url' => $this->frontUrl.'/payment/return?status=cancel',
+            ], [
+                // Si la requête est rejouée (timeout réseau...), Stripe renvoie la MÊME session au lieu d'en créer une 2e.
+                // La date de création évite de réutiliser une clé si les ids repartent de 1 (base remise à zéro).
+                'idempotency_key' => \sprintf('registration-%d-%s', $registration->getId(), $registration->getCreatedAt()->format('U.u')),
+            ]);
+        } catch (ApiErrorException $e) {
+            throw new PaymentUnavailableException('Stripe a refusé ou n\'a pas répondu : '.$e->getMessage(), previous: $e);
+        }
+
+        return new CheckoutSession($session->id, (string) $session->url);
+    }
+}

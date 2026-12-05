@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error';
@@ -6,7 +6,7 @@ import { EventItem, eventIri, EventService, Registration } from './event.service
 
 @Component({
   selector: 'app-event-list',
-  imports: [DatePipe],
+  imports: [CurrencyPipe, DatePipe],
   template: `
     <h1>Événements à venir</h1>
 
@@ -21,20 +21,33 @@ import { EventItem, eventIri, EventService, Registration } from './event.service
             <h2>{{ event.title }}</h2>
             <p>{{ event.startsAt | date: 'EEEE d MMMM y, HH:mm' }} · {{ event.location }}</p>
             <p class="muted">
+              {{ event.price === 0 ? 'Gratuit' : (event.price / 100 | currency: 'EUR') }} ·
               {{ event.remainingPlaces }} place(s) restante(s) sur {{ event.capacity }}
             </p>
 
             <div class="actions">
               @if (registrationFor(event); as registration) {
-                <span class="badge badge-ok">Inscrit</span>
-                <button
-                  type="button"
-                  class="secondary"
-                  [disabled]="busyEventId() === event.id"
-                  (click)="cancel(event, registration)"
-                >
-                  Annuler
-                </button>
+                @switch (registration.status) {
+                  @case ('paid') {
+                    <span class="badge badge-ok">Payé</span>
+                  }
+                  @case ('pending_payment') {
+                    <span class="badge badge-pending">Paiement en attente</span>
+                  }
+                  @default {
+                    <span class="badge badge-ok">Inscrit</span>
+                  }
+                }
+                @if (registration.status !== 'paid') {
+                  <button
+                    type="button"
+                    class="secondary"
+                    [disabled]="busyEventId() === event.id"
+                    (click)="cancel(event, registration)"
+                  >
+                    Annuler
+                  </button>
+                }
               } @else if (event.remainingPlaces === 0) {
                 <span class="badge badge-full">Complet</span>
               } @else {
@@ -43,7 +56,13 @@ import { EventItem, eventIri, EventService, Registration } from './event.service
                   [disabled]="busyEventId() === event.id"
                   (click)="register(event)"
                 >
-                  {{ busyEventId() === event.id ? 'Inscription…' : 'S’inscrire' }}
+                  @if (busyEventId() === event.id) {
+                    {{ event.price > 0 ? 'Redirection vers le paiement…' : 'Inscription…' }}
+                  } @else if (event.price > 0) {
+                    S’inscrire · {{ event.price / 100 | currency: 'EUR' }}
+                  } @else {
+                    S’inscrire
+                  }
                 </button>
               }
             </div>
@@ -86,6 +105,11 @@ export class EventList {
     this.startAction(event);
     this.eventService.register(event.id).subscribe({
       next: (registration) => {
+        if (registration.checkoutUrl) {
+          // Événement payant : direction la page de paiement Stripe (le bouton reste désactivé)
+          window.location.assign(registration.checkoutUrl);
+          return;
+        }
         this.registrations.update((list) => [...list, registration]);
         this.updateRemainingPlaces(event.id, -1);
         this.busyEventId.set(null);

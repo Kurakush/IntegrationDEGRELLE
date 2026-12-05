@@ -21,3 +21,10 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+# Tests : la fausse passerelle remplace Stripe (aucun appel réseau, aucune clé nécessaire).
+when@test:
+    services:
+        App\Tests\Fake\FakePaymentGateway:
+            public: true
+        App\Payment\PaymentGateway: '@App\Tests\Fake\FakePaymentGateway'

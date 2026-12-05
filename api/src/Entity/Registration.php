@@ -27,8 +27,12 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new GetCollection(security: "is_granted('ROLE_USER')"),
         new Get(security: "is_granted('ROLE_USER') and object.getUser() == user"),
         new Post(security: "is_granted('ROLE_USER')", input: RegistrationInput::class, processor: RegistrationProcessor::class),
-        // Annuler = supprimer : la place est libérée
-        new Delete(security: "is_granted('ROLE_USER') and object.getUser() == user"),
+        // Annuler = supprimer : la place est libérée.
+        // Ticket 2 : pas d'annulation en ligne d'une inscription PAYÉE (le remboursement n'est pas géré).
+        new Delete(
+            security: "is_granted('ROLE_USER') and object.getUser() == user and object.getStatus().value != 'paid'",
+            securityMessage: 'Une inscription payée ne peut pas être annulée en ligne : contactez l’organisateur pour un remboursement.',
+        ),
     ],
     normalizationContext: ['groups' => ['registration:read']],
     order: ['createdAt' => 'DESC'],
@@ -57,6 +61,20 @@ class Registration
     #[ORM\Column]
     #[Groups(['registration:read'])]
     private \DateTimeImmutable $createdAt;
+
+    /**
+     * Ticket 2 : id de la session Stripe Checkout (cs_test_...), pour retrouver l'inscription
+     * quand le webhook arrive. Unique : une session = une inscription. Non exposé dans l'API.
+     */
+    #[ORM\Column(length: 255, unique: true, nullable: true)]
+    private ?string $stripeSessionId = null;
+
+    /**
+     * Ticket 2 : URL de la page de paiement Stripe, renvoyée UNE fois dans la réponse au POST.
+     * Pas de #[ORM\Column] : elle n'est pas enregistrée en base.
+     */
+    #[Groups(['registration:read'])]
+    private ?string $checkoutUrl = null;
 
     public function __construct(User $user, Event $event, RegistrationStatus $status = RegistrationStatus::Confirmed)
     {
@@ -96,5 +114,29 @@ class Registration
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getStripeSessionId(): ?string
+    {
+        return $this->stripeSessionId;
+    }
+
+    public function setStripeSessionId(?string $stripeSessionId): static
+    {
+        $this->stripeSessionId = $stripeSessionId;
+
+        return $this;
+    }
+
+    public function getCheckoutUrl(): ?string
+    {
+        return $this->checkoutUrl;
+    }
+
+    public function setCheckoutUrl(?string $checkoutUrl): static
+    {
+        $this->checkoutUrl = $checkoutUrl;
+
+        return $this;
     }
 }

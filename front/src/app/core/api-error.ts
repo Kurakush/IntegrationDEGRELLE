@@ -12,8 +12,10 @@ export function apiErrorMessage(error: unknown): string {
   if (error.status === 0) {
     return "L'API est injoignable. Réessayez dans un instant.";
   }
+  // 4xx : refus métier (« complet », « déjà inscrit »...). 503 : service tiers indisponible (Stripe...).
+  // Dans ces cas le message de l'API est écrit pour l'utilisateur. Une autre 5xx = bug : message générique.
   const detail = (error.error as { detail?: unknown } | null)?.detail;
-  if (typeof detail === 'string' && detail !== '' && error.status < 500) {
+  if (typeof detail === 'string' && detail !== '' && (error.status < 500 || error.status === 503)) {
     return detail;
   }
   return 'Le serveur a rencontré un problème. Réessayez plus tard.';

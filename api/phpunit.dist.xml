@@ -20,6 +20,8 @@
         tourneraient sur la base de dev et la videraient (ApiTestCase recrée le schéma). -->
         <env name="DATABASE_URL" value="sqlite:///%kernel.project_dir%/var/test.db" force="true" />
         <env name="MAILER_DSN" value="null://null" force="true" />
+        <!-- Ticket 2 : secret de test pour signer les faux webhooks Stripe dans PaymentTest -->
+        <env name="STRIPE_WEBHOOK_SECRET" value="whsec_test_secret" force="true" />
     </php>
 
     <testsuites>

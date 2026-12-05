@@ -24,13 +24,9 @@ final class StripePaymentGateway implements PaymentGateway
 
     public function createCheckout(Registration $registration): CheckoutSession
     {
-        if ('' === $this->secretKey) {
-            throw new PaymentUnavailableException('STRIPE_SECRET_KEY n\'est pas configurée (api/.env.local).');
-        }
         $event = $registration->getEvent();
-        $stripe = new StripeClient($this->secretKey);
         try {
-            $session = $stripe->checkout->sessions->create([
+            $session = $this->client()->checkout->sessions->create([
                 'mode' => 'payment',
                 'line_items' => [[
                     'quantity' => 1,
@@ -58,5 +54,38 @@ final class StripePaymentGateway implements PaymentGateway
         }
 
         return new CheckoutSession($session->id, (string) $session->url);
+    }
+
+    public function getCheckoutStatus(string $sessionId): CheckoutStatus
+    {
+        try {
+            $session = $this->client()->checkout->sessions->retrieve($sessionId);
+        } catch (ApiErrorException $e) {
+            throw new PaymentUnavailableException('Impossible de lire la session Stripe : '.$e->getMessage(), previous: $e);
+        }
+
+        return match (true) {
+            'expired' === $session->status => CheckoutStatus::Expired,
+            'complete' === $session->status && 'paid' === $session->payment_status => CheckoutStatus::Paid,
+            default => CheckoutStatus::Open, // « open », ou paiement différé pas encore encaissé
+        };
+    }
+
+    public function expireCheckout(string $sessionId): void
+    {
+        try {
+            $this->client()->checkout->sessions->expire($sessionId);
+        } catch (ApiErrorException $e) {
+            throw new PaymentUnavailableException('Impossible d\'expirer la session Stripe : '.$e->getMessage(), previous: $e);
+        }
+    }
+
+    private function client(): StripeClient
+    {
+        if ('' === $this->secretKey) {
+            throw new PaymentUnavailableException('STRIPE_SECRET_KEY n\'est pas configurée (api/.env.local).');
+        }
+
+        return new StripeClient($this->secretKey);
     }
 }

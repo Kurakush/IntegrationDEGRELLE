@@ -84,6 +84,7 @@ final class StripeWebhookController
     {
         match ($event->type) {
             'checkout.session.completed' => $this->onCheckoutCompleted($event->data->object),
+            'checkout.session.expired' => $this->onCheckoutExpired($event->data->object),
             default => null, // événement non utilisé : accusé de réception quand même
         };
     }
@@ -102,5 +103,18 @@ final class StripeWebhookController
             $registration->setStatus(RegistrationStatus::Paid);
             $this->logger->info('Inscription {id} payée.', ['id' => $registration->getId()]);
         }
+    }
+
+    /** Session expirée sans paiement (31 min, voir StripePaymentGateway) : on libère la place. */
+    private function onCheckoutExpired(Session $session): void
+    {
+        $registration = $this->registrations->findOneBy(['stripeSessionId' => $session->id]);
+        // Déjà annulée par l'utilisateur, ou déjà libérée par app:registrations:expire : rien à faire.
+        // Et on ne touche JAMAIS à une inscription payée.
+        if (null === $registration || RegistrationStatus::PendingPayment !== $registration->getStatus()) {
+            return;
+        }
+        $this->em->remove($registration);
+        $this->logger->info('Session expirée : inscription {id} supprimée, place libérée.', ['id' => $registration->getId()]);
     }
 }

@@ -41,9 +41,9 @@ final class StripePaymentGateway implements PaymentGateway
                 'client_reference_id' => (string) $registration->getId(),
                 'metadata' => ['registration_id' => (string) $registration->getId()],
                 'expires_at' => time() + self::SESSION_LIFETIME,
-                // Retour vers le front : la page affichera « paiement en cours de confirmation »
-                'success_url' => $this->frontUrl.'/payment/return?status=success',
-                'cancel_url' => $this->frontUrl.'/payment/return?status=cancel',
+                // Retour vers le front : la page suit l'inscription jusqu'à la confirmation par le webhook
+                'success_url' => $this->frontUrl.'/payment/return?status=success&registration='.$registration->getId(),
+                'cancel_url' => $this->frontUrl.'/payment/return?status=cancel&registration='.$registration->getId(),
             ], [
                 // Si la requête est rejouée (timeout réseau...), Stripe renvoie la MÊME session au lieu d'en créer une 2e.
                 // La date de création évite de réutiliser une clé si les ids repartent de 1 (base remise à zéro).

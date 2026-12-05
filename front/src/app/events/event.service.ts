@@ -10,6 +10,8 @@ export interface EventItem {
   startsAt: string;
   location: string;
   capacity: number;
+  /** Prix en centimes (800 = 8,00 €), 0 = gratuit. */
+  price: number;
   remainingPlaces: number;
 }
 
@@ -18,8 +20,10 @@ export interface Registration {
   id: number;
   /** IRI de l'événement, ex. "/api/events/3" */
   event: string;
-  status: 'confirmed' | 'pending_payment';
+  status: 'confirmed' | 'pending_payment' | 'paid';
   createdAt: string;
+  /** Ticket 2 : présente UNIQUEMENT dans la réponse au POST d'un événement payant. */
+  checkoutUrl?: string;
 }
 
 /** Collection au format JSON-LD / Hydra renvoyée par API Platform. */
@@ -48,6 +52,11 @@ export class EventService {
     return this.http
       .get<HydraCollection<Registration>>('/api/registrations')
       .pipe(map((collection) => collection.member));
+  }
+
+  /** Une inscription (403 si elle appartient à quelqu'un d'autre, 404 si elle n'existe plus). */
+  registration(registrationId: number): Observable<Registration> {
+    return this.http.get<Registration>(`/api/registrations/${registrationId}`);
   }
 
   register(eventId: number): Observable<Registration> {

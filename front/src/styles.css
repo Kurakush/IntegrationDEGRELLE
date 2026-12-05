@@ -118,6 +118,10 @@ button.secondary {
   color: #166534;
 }
 
+.badge-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
 .badge-full {
   background: #fee2e2;
   color: #991b1b;

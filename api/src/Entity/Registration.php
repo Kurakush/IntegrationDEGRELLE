@@ -27,8 +27,12 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new GetCollection(security: "is_granted('ROLE_USER')"),
         new Get(security: "is_granted('ROLE_USER') and object.getUser() == user"),
         new Post(security: "is_granted('ROLE_USER')", input: RegistrationInput::class, processor: RegistrationProcessor::class),
-        // Annuler = supprimer : la place est libérée
-        new Delete(security: "is_granted('ROLE_USER') and object.getUser() == user"),
+        // Annuler = supprimer : la place est libérée.
+        // Ticket 2 : pas d'annulation en ligne d'une inscription PAYÉE (le remboursement n'est pas géré).
+        new Delete(
+            security: "is_granted('ROLE_USER') and object.getUser() == user and object.getStatus().value != 'paid'",
+            securityMessage: 'Une inscription payée ne peut pas être annulée en ligne : contactez l’organisateur pour un remboursement.',
+        ),
     ],
     normalizationContext: ['groups' => ['registration:read']],
     order: ['createdAt' => 'DESC'],

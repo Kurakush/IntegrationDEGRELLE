@@ -76,6 +76,13 @@ class Registration
     #[Groups(['registration:read'])]
     private ?string $checkoutUrl = null;
 
+    /**
+     * Ticket 3 : billet créé par le worker une fois l'inscription confirmée (null avant).
+     * Côté « inverse » de la relation : la colonne registration_id est dans la table ticket.
+     */
+    #[ORM\OneToOne(mappedBy: 'registration')]
+    private ?Ticket $ticket = null;
+
     public function __construct(User $user, Event $event, RegistrationStatus $status = RegistrationStatus::Confirmed)
     {
         $this->user = $user;
@@ -138,5 +145,10 @@ class Registration
         $this->checkoutUrl = $checkoutUrl;
 
         return $this;
+    }
+
+    public function getTicket(): ?Ticket
+    {
+        return $this->ticket;
     }
 }

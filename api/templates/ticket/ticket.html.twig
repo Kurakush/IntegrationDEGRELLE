@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Billet - {{ event.title }}</title>
+    <style>
+        @page { margin: 2cm; }
+        body { font-family: "DejaVu Sans", sans-serif; color: #1f2937; font-size: 12pt; }
+        .ticket { border: 2px solid #4f46e5; border-radius: 12px; padding: 24px; }
+        .brand { color: #4f46e5; font-weight: bold; font-size: 14pt; }
+        h1 { font-size: 22pt; margin: 12px 0 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        td { vertical-align: top; }
+        .label { color: #6b7280; font-size: 9pt; text-transform: uppercase; margin-top: 12px; }
+        .value { font-size: 13pt; }
+        .qr { text-align: center; width: 230px; }
+        .qr img { width: 210px; height: 210px; }
+        .id { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; color: #6b7280; }
+        .footer { margin-top: 24px; font-size: 9pt; color: #6b7280; }
+    </style>
+</head>
+<body>
+<div class="ticket">
+    <div class="brand">EventFlow · Billet d'entrée</div>
+    <h1>{{ event.title }}</h1>
+
+    <table>
+        <tr>
+            <td>
+                <div class="label">Date</div>
+                <div class="value">{{ event.startsAt|date('d/m/Y', 'Europe/Paris') }} à {{ event.startsAt|date('H:i', 'Europe/Paris') }}</div>
+
+                <div class="label">Lieu</div>
+                <div class="value">{{ event.location }}</div>
+
+                <div class="label">Participant</div>
+                <div class="value">{{ registration.user.email }}</div>
+
+                <div class="label">Tarif</div>
+                <div class="value">{{ event.price > 0 ? (event.price / 100)|number_format(2, ',', ' ') ~ ' € (payé)' : 'Gratuit' }}</div>
+            </td>
+            <td class="qr">
+                <img src="{{ qrCode }}" alt="QR code du billet">
+                <div class="id">{{ ticket.id }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        Présentez ce QR code à l'entrée. Billet personnel, valable une seule fois.
+    </div>
+</div>
+</body>
+</html>

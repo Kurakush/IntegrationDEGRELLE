@@ -22,7 +22,7 @@ export interface Registration {
   event: string;
   status: 'confirmed' | 'pending_payment' | 'paid';
   createdAt: string;
-  /** Ticket 2 : présente UNIQUEMENT dans la réponse au POST d'un événement payant. */
+  /** Ticket 2 : URL de la page de paiement Stripe, tant que l'inscription attend son paiement. */
   checkoutUrl?: string;
 }
 

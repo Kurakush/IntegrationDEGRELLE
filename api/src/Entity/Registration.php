@@ -11,6 +11,7 @@ use App\Dto\RegistrationInput;
 use App\Enum\RegistrationStatus;
 use App\Repository\RegistrationRepository;
 use App\State\RegistrationProcessor;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 
@@ -70,9 +71,11 @@ class Registration
     private ?string $stripeSessionId = null;
 
     /**
-     * Ticket 2 : URL de la page de paiement Stripe, renvoyée UNE fois dans la réponse au POST.
-     * Pas de #[ORM\Column] : elle n'est pas enregistrée en base.
+     * Ticket 2 : URL de la page de paiement Stripe, tant que l'inscription attend son paiement.
+     * Enregistrée en base pour que l'utilisateur puisse reprendre le paiement plus tard (bouton « Payer »).
+     * Effacée dès que l'inscription n'est plus en attente (voir setStatus()).
      */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(['registration:read'])]
     private ?string $checkoutUrl = null;
 
@@ -114,6 +117,10 @@ class Registration
     public function setStatus(RegistrationStatus $status): static
     {
         $this->status = $status;
+        // Payée (ou confirmée) : la page de paiement n'a plus de raison d'être proposée
+        if (RegistrationStatus::PendingPayment !== $status) {
+            $this->checkoutUrl = null;
+        }
 
         return $this;
     }

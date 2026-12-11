@@ -193,4 +193,20 @@ final class PaymentTest extends ApiTestCase
     {
         return $this->freshEm()->find(Registration::class, $registration->getId());
     }
+
+    public function testPendingRegistrationKeepsItsCheckoutUrlUntilPaid(): void
+    {
+        $event = $this->createPaidEvent();
+        $this->createUser('alice@eventflow.test');
+        $client = $this->createAuthenticatedClient('alice@eventflow.test');
+        $registration = $client->request('POST', '/api/registrations', ['json' => ['event' => '/api/events/'.$event->getId()]])->toArray();
+
+        // Plus tard (page rechargée) : l'URL de paiement est toujours là, pour le bouton « Payer »
+        $mine = $client->request('GET', '/api/registrations')->toArray()['member'][0];
+        $this->assertSame($registration['checkoutUrl'], $mine['checkoutUrl']);
+
+        // Une fois payée, elle disparaît
+        $this->sendWebhook($this->stripeEvent('evt_1', 'checkout.session.completed', 'cs_test_fake_'.$registration['id']));
+        $this->assertNull($this->freshEm()->find(Registration::class, $registration['id'])->getCheckoutUrl());
+    }
 }

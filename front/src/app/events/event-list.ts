@@ -33,6 +33,12 @@ import { EventItem, eventIri, EventService, Registration } from './event.service
                   }
                   @case ('pending_payment') {
                     <span class="badge badge-pending">Paiement en attente</span>
+                    @if (registration.checkoutUrl) {
+                      <!-- Lien normal vers la page Stripe : la session reste valable 30 minutes -->
+                      <a class="button" [href]="registration.checkoutUrl">
+                        Payer {{ event.price / 100 | currency: 'EUR' }}
+                      </a>
+                    }
                   }
                   @default {
                     <span class="badge badge-ok">Inscrit</span>
